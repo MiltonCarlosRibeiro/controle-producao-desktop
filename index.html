@@ -1,0 +1,105 @@
+
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Produção</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Menu Lateral -->
+        <aside>
+            <div class="top">
+                <div class="logo"><h2>Controle<span class="primary">Produção</span></h2></div>
+                <div class="close" id="close-btn"><i class="fa-solid fa-xmark"></i></div>
+            </div>
+            <div class="sidebar">
+                <a href="/" class="active"><i class="fa-solid fa-table-columns"></i><h3>Dashboard</h3></a>
+                <a href="#"><i class="fa-solid fa-file-circle-plus"></i><h3>Nova OS</h3></a>
+                <a href="#"><i class="fa-solid fa-chart-simple"></i><h3>Relatórios</h3></a>
+                <a href="#"><i class="fa-solid fa-gear"></i><h3>Configurações</h3></a>
+                <a href="#"><i class="fa-solid fa-right-from-bracket"></i><h3>Sair</h3></a>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main>
+            <h1>Dashboard</h1>
+            <div class="date"><span id="current-date"></span></div>
+
+            <div class="insights">
+                <div class="card">
+                    <i class="fa-solid fa-list-check"></i>
+                    <div class="middle"><div class="left"><h3>Ordens de Serviço</h3><h1 id="total-projects">0</h1></div></div>
+                    <small class="text-muted">Total de projetos</small>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-person-running"></i>
+                    <div class="middle"><div class="left"><h3>Em Andamento</h3><h1 id="ongoing-projects">0</h1></div></div>
+                    <small class="text-muted">Projetos ativos</small>
+                </div>
+                <div class="card">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <div class="middle"><div class="left"><h3>Finalizadas</h3><h1 id="completed-projects">0</h1></div></div>
+                    <small class="text-muted">Projetos concluídos</small>
+                </div>
+            </div>
+
+            <div class="recent-projects">
+                <h2>Projetos Recentes (Ordens de Serviço)</h2>
+                <div class="project-list" id="project-list-container"><p>A carregar projetos...</p></div>
+                <a href="#" class="show-all">Mostrar Todos</a>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = new Date();
+            const options = { year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').textContent = today.toLocaleDateString('pt-BR', options);
+            loadProjects();
+        });
+
+        async function loadProjects() {
+            const container = document.getElementById('project-list-container');
+            try {
+                const response = await fetch('/api/projects');
+                if (!response.ok) throw new Error('Erro na rede.');
+                const projects = await response.json();
+                container.innerHTML = '';
+
+                if (projects.length === 0) {
+                    container.innerHTML = '<p>Nenhum projeto encontrado.</p>';
+                } else {
+                    projects.forEach(project => {
+                        let statusClass = project.status === 'Em Andamento' ? 'em-andamento' : (project.status === 'Finalizado' ? 'finalizado' : '');
+                        
+                        const projectCardHTML = `
+                            <div class="project-card">
+                                <div class="icon"><i class="fa-solid fa-helmet-safety"></i></div>
+                                <div class="project-details">
+                                    <h3>${project.id} - ${project.description || ''}</h3>
+                                    <small class="text-muted">Cliente: ${project.client || 'N/A'}</small>
+                                </div>
+                                <div class="project-status"><span class="status ${statusClass}">${project.status || 'Sem Status'}</span></div>
+                                <a href="/project/${project.id}" class="details-link">Detalhes</a>
+                            </div>
+                        `;
+                        container.insertAdjacentHTML('beforeend', projectCardHTML);
+                    });
+
+                    document.getElementById('total-projects').textContent = projects.length;
+                    document.getElementById('ongoing-projects').textContent = projects.filter(p => p.status === 'Em Andamento').length;
+                    document.getElementById('completed-projects').textContent = projects.filter(p => p.status === 'Finalizado').length;
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                container.innerHTML = '<p style="color:var(--color-danger);">Não foi possível carregar os projetos.</p>';
+            }
+        }
+    </script>
+</body>
+</html>

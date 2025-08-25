@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalhes do Projeto</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Menu Lateral -->
+        <aside>
+             <div class="top">
+                <div class="logo"><h2>Controle<span class="primary">Produção</span></h2></div>
+            </div>
+            <div class="sidebar">
+                <a href="/"><i class="fa-solid fa-table-columns"></i><h3>Dashboard</h3></a>
+                <a href="#"><i class="fa-solid fa-file-circle-plus"></i><h3>Nova OS</h3></a>
+                <a href="#"><i class="fa-solid fa-chart-simple"></i><h3>Relatórios</h3></a>
+                <a href="#"><i class="fa-solid fa-gear"></i><h3>Configurações</h3></a>
+                <a href="#"><i class="fa-solid fa-right-from-bracket"></i><h3>Sair</h3></a>
+            </div>
+        </aside>
+
+        <!-- Conteúdo Principal -->
+        <main>
+            <div class="main-header">
+                 <a href="/">&larr; Voltar para o Dashboard</a>
+                 <a href="#" id="tracking-link" class="button-primary">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Acompanhar Montagem</span>
+                </a>
+            </div>
+           
+            <h1>Detalhes do Projeto: <span id="project-id" class="primary"></span></h1>
+            
+            <div class="recent-projects">
+                <h2>Lista de Peças e Conjuntos</h2>
+                <table class="project-table">
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Descrição</th>
+                            <th>Qtd.</th>
+                            <th>Un.</th>
+                            <th>Tipo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="items-table-body">
+                        <tr><td colspan="5">A carregar itens...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const pathParts = window.location.pathname.split('/');
+            const projectId = pathParts[pathParts.length - 1];
+            
+            if (projectId) {
+                document.getElementById('project-id').textContent = projectId;
+                document.getElementById('tracking-link').href = `/project/${projectId}/tracking`;
+                loadProjectItems(projectId);
+            }
+        });
+
+        async function loadProjectItems(projectId) {
+            const tableBody = document.getElementById('items-table-body');
+            try {
+                const response = await fetch(`/api/project/${projectId}/items`);
+                if (!response.ok) throw new Error('Erro na rede.');
+                const items = await response.json();
+                tableBody.innerHTML = ''; 
+                if (items.length === 0) {
+                    tableBody.innerHTML = '<tr><td colspan="5">Nenhuma peça encontrada para este projeto.</td></tr>';
+                } else {
+                    items.forEach(item => {
+                        const rowHTML = `
+                            <tr>
+                                <td>${item.id}</td>
+                                <td>${item.descricao || ''}</td>
+                                <td>${item.qtd_necessaria || '0'}</td>
+                                <td>${item.unidade || ''}</td>
+                                <td>${item.tipo || ''}</td>
+                            </tr>
+                        `;
+                        tableBody.insertAdjacentHTML('beforeend', rowHTML);
+                    });
+                }
+            } catch (error) {
+                console.error('Erro ao carregar itens:', error);
+                tableBody.innerHTML = '<tr><td colspan="5" style="color:var(--color-danger);">Não foi possível carregar os itens.</td></tr>';
+            }
+        }
+    </script>
+</body>
+</html>
